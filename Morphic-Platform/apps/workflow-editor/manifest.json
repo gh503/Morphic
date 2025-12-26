@@ -1,0 +1,13 @@
+{
+  "id": "workflow-editor",
+  "name": "自动化中心",
+  "version": "1.0.0",
+  "description": "图形化配置跨应用自动化规则",
+  "icon": "⚡",
+  "entry": {
+    "frontend": "main.js"
+  },
+  "permissions": {
+    "public": ["read", "write"]
+  }
+}

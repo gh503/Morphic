@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Morphic OS 2.0</title>
+    <style>
+        body { margin: 0; display: flex; height: 100vh; font-family: 'Segoe UI', system-ui; background: #f0f2f5; }
+        #sidebar { width: 260px; background: #1a1a1a; color: white; padding: 20px; box-shadow: 2px 0 10px rgba(0,0,0,0.1); }
+        #main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        header { height: 65px; background: white; display: flex; align-items: center; padding: 0 30px; border-bottom: 1px solid #ddd; gap: 20px; }
+        #viewport { flex: 1; padding: 30px; overflow-y: auto; position: relative; }
+        
+        /* 导航按钮样式 */
+        .app-btn { width: 100%; padding: 12px; margin: 5px 0; background: #333; border: none; color: #ccc; cursor: pointer; border-radius: 8px; text-align: left; transition: 0.3s; }
+        .app-btn:hover { background: #444; color: white; }
+        .active { background: #0078d4 !important; color: white !important; }
+        
+        /* 搜索框样式 */
+        #search-container { position: relative; margin-left: auto; }
+        #search-input { width: 300px; padding: 8px 15px; border-radius: 20px; border: 1px solid #ddd; outline: none; }
+        #search-dropdown { position: absolute; top: 45px; right: 0; width: 400px; background: white; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: none; z-index: 100; max-height: 500px; overflow-y: auto; }
+        .search-item { padding: 12px; border-bottom: 1px solid #eee; cursor: pointer; }
+        .search-item:hover { background: #f9f9f9; }
+        
+        /* 全局通知条样式 */
+        #global-notifier { 
+            position: fixed; top: 80px; right: 20px; padding: 15px 25px; 
+            background: #333; color: white; border-radius: 8px; 
+            display: none; z-index: 9999; box-shadow: 0 5px 15px rgba(0,0,0,0.3); 
+            animation: slideIn 0.3s ease-out;
+        }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    </style>
+</head>
+<body>
+    <div id="sidebar">
+        <h2 style="color: #0078d4; margin-bottom: 30px;">MORPHIC OS</h2>
+        <div id="app-list"></div>
+    </div>
+    
+    <div id="main">
+        <header>
+            <h3 id="current-app-name" style="margin:0;">选择应用</h3>
+            <div id="search-container">
+                <input type="text" id="search-input" placeholder="跨应用全局搜索...">
+                <div id="search-dropdown"></div>
+            </div>
+        </header>
+        <div id="viewport"></div>
+    </div>
+
+    <div id="global-notifier"></div>
+
+    <script type="module">
+        import { morphic } from '../sdk/morphic.js';
+        import '../sdk/m-form.js';
+
+        // 1. 初始化应用列表
+        async function init() {
+            const res = await fetch('http://localhost:3001/api/apps');
+            const apps = await res.json();
+            const list = document.getElementById('app-list');
+            list.innerHTML = apps.map(app => `
+                <button class="app-btn" onclick="switchApp('${app.id}', '${app.name}')">${app.name}</button>
+            `).join('');
+        }
+
+        // 2. 切换应用逻辑
+        window.switchApp = async (appId, appName) => {
+            morphic.terminateAppSession(); // 清理旧订阅
+            morphic.setCurrentApp(appId);    // 身份注入
+            
+            document.getElementById('current-app-name').innerText = appName;
+            document.querySelectorAll('.app-btn').forEach(b => b.classList.toggle('active', b.innerText === appName));
+            
+            const container = document.getElementById('viewport');
+            container.innerHTML = '正在加载...';
+
+            try {
+                // 注意路径：基于 public/index.html，应用在 ../apps/
+                const module = await import(`../apps/${appId}/main.js?v=${Date.now()}`);
+                container.innerHTML = '';
+                module.mount(container);
+            } catch (e) {
+                container.innerHTML = `<p style="color:red">加载失败: ${e.message}</p>`;
+            }
+        };
+
+        // 3. 全局搜索逻辑
+        const searchInput = document.getElementById('search-input');
+        const dropdown = document.getElementById('search-dropdown');
+        searchInput.oninput = async (e) => {
+            const q = e.target.value;
+            if (!q) { dropdown.style.display = 'none'; return; }
+            const res = await fetch(`http://localhost:3001/api/search?q=${encodeURIComponent(q)}`);
+            const data = await res.json();
+            dropdown.style.display = 'block';
+            dropdown.innerHTML = data.map(item => `
+                <div class="search-item" onclick="switchApp('${item._tableName === 'user_tasks' ? 'hello-world' : 'inventory'}', '${item._tableName === 'user_tasks' ? '你好世界' : '库存助手'}')">
+                    <small style="color:#0078d4">${item._tableName}</small>
+                    <div>${item.title || item.name || '无名项'}</div>
+                </div>
+            `).join('');
+        };
+
+        // 4. 全局总线订阅：处理自定义消息
+        morphic.subscribe((msg) => {
+            if (msg.type === 'CUSTOM_EVENT') {
+                const notifier = document.getElementById('global-notifier');
+                notifier.innerHTML = `
+                    <div style="cursor: pointer;">
+                        <strong>${msg.from}</strong>: ${msg.payload.text}
+                        ${msg.payload.action ? '<div style="font-size:10px; opacity:0.8; margin-top:5px;">点击处理 ↗</div>' : ''}
+                    </div>
+                `;
+                notifier.style.display = 'block';
+                notifier.style.background = msg.name === 'warning' ? '#e65100' : '#2e7d32';
+
+                // 绑定点击事件
+                notifier.onclick = () => {
+                    if (msg.payload.action && msg.payload.action.type === 'SWITCH_APP') {
+                        window.switchApp(msg.payload.action.appId, msg.payload.action.appName);
+                    }
+                    notifier.style.display = 'none';
+                };
+
+                setTimeout(() => { 
+                    notifier.style.display = 'none';
+                    notifier.onclick = null; // 清理事件
+                }, 6000);
+            }
+        });
+
+        init();
+    </script>
+</body>
+</html>

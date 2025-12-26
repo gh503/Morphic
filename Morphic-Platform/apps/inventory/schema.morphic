@@ -1,0 +1,12 @@
+{
+  "appId": "inventory",
+  "models": [
+    {
+      "tableName": "products",
+      "fields": [
+        { "name": "name", "type": "string" },
+        { "name": "stock", "type": "int" }
+      ]
+    }
+  ]
+}

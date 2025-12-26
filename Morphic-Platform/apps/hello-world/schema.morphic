@@ -1,0 +1,45 @@
+{
+  "appId": "hello-world",
+  "permissions": {
+    "public": ["read"],
+    "whitelist": {
+      "dashboard": ["read"],
+      "inventory": ["read", "write"]
+    }
+  },
+  "models": [
+    {
+      "tableName": "user_tasks",
+      "fields": [
+        { "name": "title", "type": "string" },
+        { "name": "deadline", "type": "date" },
+        {
+            "name": "priority",
+            "type": "int",
+            "options": [
+                {"label": "🔴 紧急", "value": 1},
+                {"label": "🟡 普通", "value": 2},
+                {"label": "🔵 稍后", "value": 3}
+            ]
+        },
+        {
+          "name": "related_product_id",
+          "type": "int",
+          "ref": {
+            "appId": "inventory",
+            "table": "products",
+            "displayField": "name"
+          }
+        },
+        { "name": "tags", "type": "string" }
+      ]
+    },
+    {
+      "tableName": "app_logs",
+      "fields": [
+        { "name": "event", "type": "string" },
+        { "name": "level", "type": "string" }
+      ]
+    }
+  ]
+}

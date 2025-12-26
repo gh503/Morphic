@@ -1,0 +1,22 @@
+{
+  "appId": "workflow-editor",
+  "models": [
+    {
+      "tableName": "automation_rules",
+      "fields": [
+        { "name": "rule_name", "type": "string" },
+        { "name": "trigger_app", "type": "string" },
+        { "name": "trigger_table", "type": "string" },
+        { "name": "condition_field", "type": "string" },
+        { "name": "condition_operator", "type": "string" },
+        { "name": "condition_value", "type": "string" },
+        { "name": "action_app", "type": "string" },
+        { "name": "action_table", "type": "string" },
+        { "name": "action_template", "type": "string" }
+      ]
+    }
+  ],
+  "permissions": {
+    "public": ["read", "write"]
+  }
+}

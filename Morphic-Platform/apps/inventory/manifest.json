@@ -1,0 +1,5 @@
+{
+  "id": "inventory",
+  "name": "库存助手",
+  "entry": { "backend": "server.js", "frontend": "main.js" }
+}

@@ -1,0 +1,8 @@
+{
+  "id": "hello-world",
+  "name": "你好世界",
+  "entry": {
+    "backend": "server.js",
+    "frontend": "main.js"
+  }
+}

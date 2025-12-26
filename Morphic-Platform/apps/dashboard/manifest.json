@@ -1,0 +1,5 @@
+{
+  "id": "dashboard",
+  "name": "系统仪表盘",
+  "entry": { "backend": "server.js", "frontend": "main.js" }
+}
